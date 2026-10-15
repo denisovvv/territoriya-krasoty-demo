@@ -145,7 +145,7 @@
   }, { rootMargin: '0px 0px -8% 0px' });
   els.forEach(function (e, i) {
     // Лёгкая лесенка для соседних карточек
-    e.style.transitionDelay = (e.closest('.cards3, .devices5') ? (i % 3) * 80 : 0) + 'ms';
+    e.style.transitionDelay = (e.closest('.cards2, .devices5') ? (i % 3) * 80 : 0) + 'ms';
     io.observe(e);
   });
 })();

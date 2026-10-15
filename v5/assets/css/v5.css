@@ -248,9 +248,9 @@
   box-shadow: 0 30px 70px -40px rgba(0, 8, 24, 0.9);
 }
 
-.cards3 {
+.cards2 {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px;
 }
 
@@ -718,7 +718,6 @@
 /* ---------- Адаптив ---------- */
 
 @media (max-width: 1080px) {
-  .cards3,
   .devices5 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -768,7 +767,7 @@
 }
 
 @media (max-width: 640px) {
-  .cards3,
+  .cards2,
   .devices5 {
     grid-template-columns: minmax(0, 1fr);
   }
