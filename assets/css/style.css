@@ -1838,27 +1838,6 @@ select {
   gap: 20px;
 }
 
-.master__count {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  padding-bottom: 20px;
-  border-bottom: 1px solid var(--rule-paper);
-}
-
-.master__count .big {
-  font-family: var(--font-display);
-  font-size: 52px;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-
-.master__count span:last-child {
-  color: var(--ink-2);
-  font-size: 15px;
-  line-height: 1.35;
-}
-
 .master__missing {
   display: flex;
   flex-wrap: wrap;

@@ -1,14 +1,12 @@
 /*
  * Вариант 5 — «фишки» страниц. Один язык на весь вариант: латунный блик,
- * мягкий свет и плавный счёт — как шёлк на фоне.
+ * мягкий свет — как шёлк на фоне.
  *   · блик проходит по главному заголовку страницы;
- *   · крупные числа досчитываются, когда попадают в кадр;
  *   · белые карточки подсвечиваются под курсором, карточки специалистов наклоняются;
  *   · переключатель «Врач / Эстетист» — бегунок, цены перекатываются;
  *   · поиск в каталоге подсказывает названия процедур «машинкой»;
  *   · на месте фото — монограмма по первой букве имени;
- *   · сравнение цен врача и эстетиста по любой процедуре с двумя ценами;
- *   · копирование адреса, маршрут, шаги будущей онлайн-записи.
+ *   · копирование адреса, маршрут.
  * При prefers-reduced-motion остаётся только полезное: без анимаций.
  */
 (function () {
@@ -26,17 +24,6 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
-  function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
-  function onView(els, fn, threshold) {
-    if (!els.length) return;
-    if (!('IntersectionObserver' in window)) { els.forEach(fn); return; }
-    var io = new IntersectionObserver(function (en) {
-      en.forEach(function (e) {
-        if (e.isIntersecting) { io.unobserve(e.target); fn(e.target); }
-      });
-    }, { threshold: threshold || 0.5 });
-    els.forEach(function (el) { io.observe(el); });
-  }
 
   /* ---------- Блик по заголовку ---------- */
   if (!reduce) {
@@ -44,30 +31,6 @@
       h.setAttribute('data-text', h.textContent.replace(/\s+/g, ' ').trim());
       h.classList.add('sheen5');
     });
-  }
-
-  /* ---------- Досчёт крупных чисел ---------- */
-  function countUp(el) {
-    var target = parseInt(el.getAttribute('data-target'), 10);
-    var dur = 1100 + Math.min(target, 80) * 8;
-    var t0 = null;
-    function step(now) {
-      if (t0 === null) t0 = now;
-      var k = Math.min(1, (now - t0) / dur);
-      el.textContent = fmt(Math.round(target * (1 - Math.pow(1 - k, 3))));
-      if (k < 1) requestAnimationFrame(step);
-    }
-    requestAnimationFrame(step);
-  }
-  if (!reduce) {
-    var nums = $$('.s-hero__facts dt, .levels5__big, .master__count .big').filter(function (el) {
-      var n = parseInt(el.textContent.replace(/\s/g, ''), 10);
-      if (!n) return false;
-      el.setAttribute('data-target', n);
-      el.textContent = '0';
-      return true;
-    });
-    onView(nums, countUp, 0.6);
   }
 
   /* ---------- Свет под курсором на белых карточках ---------- */
@@ -133,39 +96,6 @@
     media.insertAdjacentHTML('afterbegin', '<b class="mono5" aria-hidden="true">' + esc(name.textContent.trim().charAt(0)) + '</b>');
   });
 
-  /* ---------- Переключатель «Обе / Врач / Эстетист» на главной ---------- */
-  var sw = $('[data-switch]');
-  if (sw) {
-    var thumb = document.createElement('span');
-    thumb.className = 'switch5__thumb';
-    thumb.setAttribute('aria-hidden', 'true');
-    sw.insertBefore(thumb, sw.firstChild);
-    sw.classList.add('has-thumb');
-    var placeThumb = function () {
-      var b = $('[aria-pressed="true"]', sw);
-      if (!b) return;
-      thumb.style.width = b.offsetWidth + 'px';
-      thumb.style.transform = 'translateX(' + (b.offsetLeft - 4) + 'px)';
-    };
-    placeThumb();
-    if (document.fonts) document.fonts.ready.then(placeThumb);
-    addEventListener('resize', placeThumb);
-    sw.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-level]');
-      if (!b) return;
-      placeThumb();
-      if (reduce) return;
-      var lvl = b.getAttribute('data-level');
-      var sel = lvl === 'all' ? '.dual5 .p' : '.dual5 .p--' + lvl;
-      $$(sel).forEach(function (p, i) {
-        p.classList.remove('price-swap');
-        void p.offsetWidth;
-        p.style.setProperty('--i', i % 16);
-        p.classList.add('price-swap');
-      });
-    });
-  }
-
   /* ---------- Поиск в каталоге подсказывает процедуры ---------- */
   var search = $('[data-search]');
   if (search && !reduce) {
@@ -190,56 +120,6 @@
       timer = setTimeout(typeTick, wait);
     };
     timer = setTimeout(typeTick, 1800);
-  }
-
-  /* ---------- Сравнение цен: врач и эстетист ---------- */
-  var cmp = $('[data-cmp]');
-  if (cmp) {
-    var dual = TK.procedures.filter(function (p) { return p.d != null && p.e != null; });
-    cmp.innerHTML =
-      '<div class="cmp5__head">' +
-        '<button type="button" class="cmp5__nav" data-cmp-step="-1" aria-label="Предыдущая процедура">' +
-          '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg></button>' +
-        '<label class="cmp5__pick"><span class="sr-only">Процедура</span><select data-cmp-select>' +
-          dual.map(function (p, i) { return '<option value="' + i + '">' + esc(p.name) + '</option>'; }).join('') +
-        '</select></label>' +
-        '<button type="button" class="cmp5__nav" data-cmp-step="1" aria-label="Следующая процедура">' +
-          '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></button>' +
-      '</div>' +
-      '<div class="cmp5__row"><span class="cmp5__who">Врач-косметолог</span><span class="cmp5__bar"><b data-bar="d"></b></span><span class="cmp5__sum" data-sum="d"></span></div>' +
-      '<div class="cmp5__row cmp5__row--e"><span class="cmp5__who">Эстетист</span><span class="cmp5__bar"><b data-bar="e"></b></span><span class="cmp5__sum" data-sum="e"></span></div>' +
-      '<p class="cmp5__diff" data-diff aria-live="polite"></p>';
-    var select = $('[data-cmp-select]', cmp);
-    var showCmp = function (i) {
-      var p = dual[i];
-      var max = Math.max(p.d, p.e);
-      var pre = p.from ? 'от ' : '';
-      ['d', 'e'].forEach(function (l) {
-        $('[data-bar="' + l + '"]', cmp).style.transform = 'scaleX(' + (p[l] / max) + ')';
-        $('[data-sum="' + l + '"]', cmp).textContent = pre + fmt(p[l]) + ' ₽';
-      });
-      var diff = Math.abs(p.d - p.e);
-      var text = diff === 0
-        ? 'Цена одинаковая у обоих специалистов.'
-        : (p.from ? 'Разница в начальной цене — ' : 'Разница — ') + fmt(diff) + ' ₽.';
-      if (p.note) text += ' ' + p.note.charAt(0).toUpperCase() + p.note.slice(1) + '.';
-      $('[data-diff]', cmp).textContent = text;
-    };
-    select.addEventListener('change', function () { showCmp(+select.value); });
-    $$('[data-cmp-step]', cmp).forEach(function (b) {
-      b.addEventListener('click', function () {
-        var i = (+select.value + +b.getAttribute('data-cmp-step') + dual.length) % dual.length;
-        select.value = i;
-        showCmp(i);
-      });
-    });
-    // Стартуем с процедуры, где разница заметнее всего
-    var start = 0;
-    dual.forEach(function (p, i) {
-      if (Math.abs(p.d - p.e) > Math.abs(dual[start].d - dual[start].e)) start = i;
-    });
-    select.value = start;
-    showCmp(start);
   }
 
   /* ---------- Адрес: копирование ---------- */
@@ -267,21 +147,4 @@
       }
     });
   });
-
-  /* ---------- Шаги будущей онлайн-записи ---------- */
-  var steps = $$('[data-steps] li');
-  if (steps.length && !reduce) {
-    var si = 0;
-    var tickSteps = function () {
-      steps.forEach(function (li, k) {
-        li.classList.toggle('is-on', k === si);
-        li.classList.toggle('is-past', k < si);
-      });
-      si = (si + 1) % (steps.length + 1);
-    };
-    onView([steps[0].parentNode], function () {
-      tickSteps();
-      setInterval(tickSteps, 1400);
-    }, 0.4);
-  }
 })();

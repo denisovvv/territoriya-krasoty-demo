@@ -9,8 +9,8 @@
   <meta name="theme-color" content="#001b40">
   <link rel="preload" href="../assets/fonts/tenor-cyr.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../assets/fonts/golos-cyr.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="../assets/css/style.css?v=202610151141">
-  <link rel="stylesheet" href="assets/css/v5.css?v=202610151141">
+  <link rel="stylesheet" href="../assets/css/style.css?v=202611251905">
+  <link rel="stylesheet" href="assets/css/v5.css?v=masters-20261123-documents">
   <link rel="icon" href="assets/img/logo-original.png">
   <script>document.documentElement.classList.add('js')</script>
 </head>
@@ -45,9 +45,10 @@
   <main>
     <section class="page-head" aria-labelledby="page-title">
       <div class="wrap">
+        <a class="master-back" href="mastera.html" data-master-back hidden>← Все мастера</a>
         <div class="page-head__row">
           <h1 class="s-title" id="page-title">Мастера</h1>
-          <p class="s-lead">Врач-косметолог выполняет весь спектр процедур, включая инъекции и&nbsp;назначение препаратов. Косметолог-эстетист — аппаратные и&nbsp;уходовые процедуры.</p>
+          <p class="s-lead" data-master-lead>Врач-косметолог выполняет весь спектр процедур, включая инъекции и&nbsp;назначение препаратов. Косметолог-эстетист — аппаратные и&nbsp;уходовые процедуры.</p>
         </div>
       </div>
     </section>
@@ -55,27 +56,29 @@
     <section class="in5-sec in5-sec--first" aria-label="Специалисты">
       <div class="wrap">
         <div class="masters" data-masters></div>
-      </div>
-    </section>
-
-    <section class="in5-sec" aria-labelledby="levels-title">
-      <div class="wrap">
-        <div class="glass5 why5">
-          <h2 class="s-title s-title--sm" id="levels-title">Почему цены разные</h2>
-          <p class="s-lead"><span data-count="both"></span> процедур выполняют оба уровня специалистов. Цена у&nbsp;врача-косметолога и&nbsp;у&nbsp;эстетиста может отличаться — в&nbsp;каталоге видны обе.</p>
-          <div class="cmp5" data-cmp></div>
-          <p class="why5__cta"><a class="pill5 pill5--light" href="uslugi.html">Открыть каталог</a></p>
-        </div>
+        <dialog class="contact-viewer master-document-viewer" aria-label="Просмотр документа">
+          <form class="contact-viewer__close" method="dialog">
+            <a data-document-full target="_blank" rel="noopener">Открыть в полном размере</a>
+            <button type="submit" autofocus>Закрыть</button>
+          </form>
+          <div class="contact-viewer__stage"><img alt="" decoding="async"></div>
+          <p data-document-title></p>
+          <div class="contact-viewer__controls">
+            <button type="button" data-photo-step="-1" aria-label="Предыдущий документ">←</button>
+            <span class="contact-viewer__counter" aria-live="polite"></span>
+            <button type="button" data-photo-step="1" aria-label="Следующий документ">→</button>
+          </div>
+        </dialog>
       </div>
     </section>
   </main>
 
   <footer class="site-footer" data-footer></footer>
 
-  <script src="../assets/js/data.js?v=202610151141"></script>
-  <script src="../assets/js/app.js?v=202610151141"></script>
-  <script src="assets/js/silk.js?v=202610151141"></script>
-  <script src="assets/js/v5.js?v=202610151141"></script>
-  <script src="assets/js/touches.js?v=202610151141"></script>
+  <script src="../assets/js/data.js?v=contacts-20261123"></script>
+  <script src="../assets/js/app.js?v=master-name-20261125"></script>
+  <script src="assets/js/silk.js?v=202611251905"></script>
+  <script src="assets/js/v5.js?v=masters-20261123-documents"></script>
+  <script src="assets/js/touches.js?v=masters-20261119-profiles"></script>
 </body>
 </html>

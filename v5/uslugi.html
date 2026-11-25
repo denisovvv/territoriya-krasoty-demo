@@ -9,8 +9,8 @@
   <meta name="theme-color" content="#001b40">
   <link rel="preload" href="../assets/fonts/tenor-cyr.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../assets/fonts/golos-cyr.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="../assets/css/style.css?v=202610151141">
-  <link rel="stylesheet" href="assets/css/v5.css?v=202610151141">
+  <link rel="stylesheet" href="../assets/css/style.css?v=202611251905">
+  <link rel="stylesheet" href="assets/css/v5.css?v=catalog-20261119-cost">
   <link rel="icon" href="assets/img/logo-original.png">
   <script>document.documentElement.classList.add('js')</script>
 </head>
@@ -47,7 +47,6 @@
       <div class="wrap">
         <div class="page-head__row">
           <h1 class="s-title" id="page-title">Услуги</h1>
-          <p class="s-lead">Цены из&nbsp;прайс-листов от&nbsp;9&nbsp;января. У&nbsp;процедур, которые выполняют оба уровня специалистов, — две цены.</p>
         </div>
         <div class="tabs" role="tablist" aria-label="Раздел">
           <button type="button" role="tab" id="tab-services" aria-controls="panel-services" aria-selected="true" data-tab="services">Услуги <span class="num" data-tab-count="services"></span></button>
@@ -58,7 +57,7 @@
 
     <div class="toolbar" data-toolbar>
       <div class="wrap">
-        <span class="toolbar__label" id="level-label">Цены специалиста</span>
+        <span class="toolbar__label" id="level-label">Специалист</span>
         <div class="level-switch" data-level-switch role="group" aria-labelledby="level-label">
           <span class="level-switch__thumb" aria-hidden="true"></span>
           <button type="button" data-level="all" aria-pressed="true">Все</button>
@@ -76,22 +75,24 @@
     <section class="catalog" id="panel-services" role="tabpanel" aria-labelledby="tab-services" data-panel="services">
       <div class="wrap catalog__layout">
         <aside class="filters" aria-label="Фильтры">
-          <details open>
-            <summary data-sum-cat>Раздел</summary>
-            <div>
-              <h2>Раздел</h2>
-              <ul class="filter-list" data-cat-filter></ul>
-            </div>
-          </details>
-          <details open>
-            <summary data-sum-zone>Зона</summary>
-            <div>
-              <h2>Зона</h2>
-              <ul class="filter-list" data-zone-filter></ul>
-            </div>
-          </details>
+          <div class="filters__scroll">
+            <details open>
+              <summary data-sum-cat>Раздел</summary>
+              <div>
+                <h2>Раздел</h2>
+                <ul class="filter-list" data-cat-filter></ul>
+              </div>
+            </details>
+            <details open>
+              <summary data-sum-zone>Зона</summary>
+              <div>
+                <h2>Зона</h2>
+                <ul class="filter-list" data-zone-filter></ul>
+              </div>
+            </details>
+          </div>
         </aside>
-        <div>
+        <div class="catalog__results">
           <div class="results-bar">
             <span data-results aria-live="polite"></span>
             <button type="button" class="chip-clear" data-clear hidden>
@@ -102,6 +103,23 @@
           <div class="cards" data-cards></div>
         </div>
       </div>
+      <dialog class="procedure-dialog" aria-labelledby="procedure-dialog-title" data-procedure-dialog>
+        <form method="dialog" class="procedure-dialog__close">
+          <button type="submit" class="chip5">Закрыть</button>
+        </form>
+        <div class="procedure-dialog__layout">
+          <div>
+            <p class="procedure-dialog__category" data-procedure-category></p>
+            <h2 class="display h2" id="procedure-dialog-title" data-procedure-title></h2>
+            <p class="procedure-dialog__summary" data-procedure-summary hidden></p>
+            <div class="procedure-dialog__options" data-procedure-options></div>
+            <dl class="procedure-dialog__content" data-procedure-content hidden></dl>
+            <p class="procedure-dialog__note">Имеются противопоказания. Необходима консультация специалиста.</p>
+            <a class="btn btn--navy" href="kontakty.html#zapis">Записаться</a>
+          </div>
+          <div data-procedure-gallery></div>
+        </div>
+      </dialog>
     </section>
 
     <section class="catalog" id="panel-devices" role="tabpanel" aria-labelledby="tab-devices" data-panel="devices" hidden>
@@ -111,10 +129,10 @@
 
   <footer class="site-footer" data-footer></footer>
 
-  <script src="../assets/js/data.js?v=202610151141"></script>
-  <script src="../assets/js/app.js?v=202610151141"></script>
-  <script src="assets/js/silk.js?v=202610151141"></script>
-  <script src="assets/js/v5.js?v=202610151141"></script>
-  <script src="assets/js/touches.js?v=202610151141"></script>
+  <script src="../assets/js/data.js?v=contacts-20261123"></script>
+  <script src="../assets/js/app.js?v=contacts-20261123"></script>
+  <script src="assets/js/silk.js?v=202611251905"></script>
+  <script src="assets/js/v5.js?v=catalog-20261119-masters"></script>
+  <script src="assets/js/touches.js?v=catalog-20261119-masters"></script>
 </body>
 </html>

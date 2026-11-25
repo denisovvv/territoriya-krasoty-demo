@@ -25,6 +25,14 @@
     return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
   }
 
+  function photoGallery(photos) {
+    return '<div class="photo-gallery">' + photos.map(function (photo) {
+      var src = esc(photo.src);
+      return '<a href="' + src + '" target="_blank" rel="noopener">' +
+        '<img src="' + src + '" alt="' + esc(photo.alt) + '" loading="lazy" decoding="async"></a>';
+    }).join('') + '</div>';
+  }
+
   function plural(n, forms) {
     var a = Math.abs(n) % 100;
     var b = a % 10;
@@ -37,7 +45,9 @@
   function priceHTML(p, level) {
     var v = p[level];
     if (v == null) return null;
-    return (p.from ? '<small>от</small>' : '') + fmt(v) + ' ₽';
+    var maximum = p[level + 'Max'];
+    return (p.from === true || p.from === level ? '<small>от</small> ' : '') +
+      fmt(v) + (maximum != null ? '–' + fmt(maximum) : '') + ' ₽';
   }
 
   function norm(s) {
@@ -70,8 +80,6 @@
     onlyD: P.filter(function (p) { return p.d != null && p.e == null; }).length,
     onlyE: P.filter(function (p) { return p.d == null && p.e != null; }).length,
     both: P.filter(function (p) { return p.d != null && p.e != null; }).length,
-    atD: P.filter(function (p) { return p.d != null; }).length,
-    atE: P.filter(function (p) { return p.e != null; }).length,
     devices: TK.devices.length,
     people: TK.specialists.length,
   };
@@ -98,6 +106,8 @@
   function renderFooter() {
     var el = $('[data-footer]');
     if (!el) return;
+    var phone = TK.salon.phone;
+    var phoneLink = phone ? '<a href="tel:' + phone.replace(/[^+0-9]/g, '') + '">' + esc(phone) + '</a>' : ghost();
     el.innerHTML =
       '<div class="wrap">' +
       '<div class="footer-grid">' +
@@ -108,7 +118,7 @@
       '<li><a href="uslugi.html?tab=devices">Оборудование</a></li><li><a href="mastera.html">Мастера</a></li>' +
       '<li><a href="kontakty.html">Контакты</a></li></ul></div>' +
       '<div class="footer-col"><h2>Связь</h2><ul>' +
-      '<li>Телефон: ' + ghost() + '</li><li>ВКонтакте: ' + ghost() + '</li><li>Мессенджеры: ' + ghost() + '</li></ul></div>' +
+      '<li>Телефон: ' + phoneLink + '</li><li><a href="kontakty.html#messengers">Мессенджеры</a></li></ul></div>' +
       '<div class="footer-col"><h2>Документы</h2><ul>' +
       '<li>' + ghost('Реквизиты организации') + '</li>' +
       '<li>' + ghost('Лицензия на мед. деятельность') + '</li>' +
@@ -117,7 +127,7 @@
       '</div>' +
       '<div class="footer-legal">' +
       '<span class="warning">Имеются противопоказания. Необходима консультация специалиста</span>' +
-      '<span>Текст предупреждения и юридические документы согласуются с юристом салона. Цены — прайс-листы от 9 января.</span>' +
+      '<span>Текст предупреждения и юридические документы согласуются с юристом салона.</span>' +
       '</div></div>';
   }
 
@@ -209,7 +219,6 @@
       nasolabial: [244, 266],
       lips: [262, 294],
       upperlip: [244, 339],
-      ears: [78, 208],
     },
     body: {
       body: [200, 168],
@@ -505,6 +514,8 @@
     };
 
     var cardsEl = $('[data-cards]');
+    var sortedWidth = 0;
+    var procedureDialog = $('[data-procedure-dialog]');
     var countEl = $('[data-results]');
     var clearEl = $('[data-clear]');
     var catList = $('[data-cat-filter]');
@@ -512,6 +523,8 @@
     var search = $('[data-search]');
     var tabButtons = $$('[data-tab]');
     var panels = $$('[data-panel]');
+    var selectedVariants = {};
+    var openedProcedure = null;
 
     $('[data-tab-count="services"]').textContent = stats.total;
     $('[data-tab-count="devices"]').textContent = stats.devices;
@@ -536,16 +549,28 @@
       return true;
     }
 
-    function byQuery(p) {
+    function byQuery(p, option) {
       if (!state.q) return true;
-      return norm(p.name).indexOf(norm(state.q.trim())) !== -1;
+      var words = norm(state.q.trim()).split(/[\s—–-]+/).filter(Boolean);
+      var names = norm(p.name + ' ' + option.name);
+      return words.every(function (word) { return names.indexOf(word) !== -1; });
+    }
+
+    function optionsFor(p, except) {
+      return (p.variants || [p]).filter(function (option) {
+        return byLevel(option) && byQuery(p, option) &&
+          (except === 'zone' || inZone(option, state.zone));
+      });
+    }
+
+    function selectedOption(p) {
+      var options = optionsFor(p);
+      return options.find(function (option) { return option.id === selectedVariants[p.id]; }) || options[0];
     }
 
     function filtered(except) {
       return P.filter(function (p) {
-        return byLevel(p) && byQuery(p) &&
-          (except === 'cat' || !state.cat || p.cat === state.cat) &&
-          (except === 'zone' || inZone(p, state.zone));
+        return (except === 'cat' || !state.cat || p.cat === state.cat) && optionsFor(p, except).length;
       });
     }
 
@@ -561,7 +586,9 @@
 
       var zbase = filtered('zone');
       function zbtn(id, name) {
-        var n = zbase.filter(function (p) { return inZone(p, id); }).length;
+        var n = zbase.filter(function (p) {
+          return optionsFor(p, 'zone').some(function (option) { return inZone(option, id); });
+        }).length;
         return '<li><button type="button" data-zone-btn="' + (id || '') + '" aria-pressed="' + (state.zone === id) + '"' + (n || !id ? '' : ' disabled') + '>' +
           '<span>' + esc(name) + '</span><span class="num">' + n + '</span></button></li>';
       }
@@ -584,27 +611,80 @@
       sz.textContent = 'Зона: ' + zn;
     }
 
+    function catalogPrice(option) {
+      if (option.price != null) return fmt(option.price) + ' ₽';
+      if (state.level !== 'all') return priceHTML(option, state.level);
+
+      var doctor = priceHTML(option, 'd');
+      var esthetician = priceHTML(option, 'e');
+      if (!doctor || !esthetician || doctor === esthetician) return doctor || esthetician;
+      return '<small>от</small> ' + fmt(Math.min(option.d, option.e)) + ' ₽';
+    }
+
+    function variantSelector(p, option, place) {
+      if (!p.variants) return '';
+      var id = esc('variant-' + place + '-' + p.id);
+      return '<div class="procedure-choice"><span id="' + id + '-label">' + esc(p.variantLabel || 'Зона процедуры') + '</span>' +
+        '<details class="procedure-choice__picker" data-procedure-variant="' + esc(p.id) + '">' +
+        '<summary id="' + id + '" aria-labelledby="' + id + '-label ' + id + '-value"><span id="' + id + '-value">' +
+        esc(option.name) + '</span></summary><div class="procedure-choice__list" role="group" aria-labelledby="' + id + '-label">' +
+        optionsFor(p).map(function (item) {
+          return '<button type="button" data-variant-value="' + esc(item.id) + '" aria-pressed="' + (item.id === option.id) + '">' +
+            esc(item.name) + '</button>';
+        }).join('') + '</div></details></div>';
+    }
+
+    function optionHTML(p, option, place) {
+      var duration = option.duration || (p.durationShared ? p.duration : null);
+      var durationLabel = option.duration ? 'Длительность: ' : 'Длительность процедуры: ';
+      return variantSelector(p, option, place) +
+        '<div class="procedure-selection" aria-live="polite" aria-atomic="true">' +
+        '<dl class="prices"><div class="prices__row"><dt>Стоимость</dt><dd>' +
+        (catalogPrice(option) || ghost('Стоимость уточняется')) + '</dd></div></dl>' +
+        (option.price != null ? '<p class="card__note">' + ghost('Уровень специалиста уточняется') + '</p>' : '') +
+        (option.note ? '<p class="card__note">' + esc(option.note) + '</p>' : '') +
+        (duration ? '<span class="card__duration">' + durationLabel + esc(duration) + '</span>' :
+          ghost(p.variants ? 'Длительность выбранной зоны уточняется' : 'Длительность')) + '</div>';
+    }
+
     function cardHTML(p) {
       var cat = catById[p.cat];
-      var rows = [['d', 'Врач-косметолог'], ['e', 'Эстетист']].map(function (l) {
-        var price = priceHTML(p, l[0]);
-        var dim = state.level !== 'all' && state.level !== l[0];
-        return '<div class="prices__row' + (price ? '' : ' is-na') + (dim ? ' is-dim' : '') + '">' +
-          '<dt>' + l[1] + '</dt><dd>' + (price || 'не выполняет') + '</dd></div>';
-      }).join('');
+      var option = selectedOption(p);
       var dev = p.device && deviceById[p.device]
         ? '<div class="card__device">Аппарат: <a href="uslugi.html?tab=devices#' + p.device + '">' + esc(deviceById[p.device].name) + '</a></div>'
         : '';
-      return '<article class="card">' +
+      var hasDetails = p.details && p.details.length;
+      return '<article class="card" data-procedure-card="' + esc(p.id) + '">' +
         '<h3 class="card__title">' + esc(p.name) + '</h3>' +
         '<div class="card__cat">' + esc(cat.name) + '</div>' +
-        '<dl class="prices">' + rows + '</dl>' +
-        (p.note ? '<p class="card__note">' + esc(p.note) + '</p>' : '') +
+        '<div class="card__options">' + optionHTML(p, option, 'card') + '</div>' +
         dev +
-        '<div class="card__ghosts">' + ghost('Длительность') + ghost('Описание') + '</div>' +
+        (p.summary ? '<p class="card__note">' + esc(p.summary) + '</p>' : '') +
+        (p.summary ? '' : '<div class="card__ghosts">' + ghost('Описание') + '</div>') +
+        (procedureDialog && (hasDetails || p.photos) ? '<button type="button" class="photo-trigger" aria-haspopup="dialog" data-procedure-details="' + esc(p.id) + '">' +
+          (hasDetails ? 'Подробнее' : 'Как проходит процедура') + '</button>' : '') +
         '<div class="card__foot"><span>Имеются противопоказания. Необходима консультация специалиста</span>' +
         '<a href="kontakty.html#zapis">Записаться</a></div>' +
         '</article>';
+    }
+
+    function sortCardsByHeight() {
+      sortedWidth = cardsEl.clientWidth;
+      var cards = $$('.card', cardsEl);
+      if (!sortedWidth || cards.length < 2) return;
+
+      // Measure collapsed cards at the same column width before stretching each row.
+      cardsEl.classList.add('cards--measuring');
+      var sorted = cards.map(function (card) {
+        return { card: card, height: card.offsetHeight };
+      }).sort(function (a, b) { return b.height - a.height; });
+      cardsEl.classList.remove('cards--measuring');
+
+      if (sorted.some(function (item, i) { return item.card !== cards[i]; })) {
+        var focused = cardsEl.contains(document.activeElement) ? document.activeElement : null;
+        cardsEl.replaceChildren.apply(cardsEl, sorted.map(function (item) { return item.card; }));
+        if (focused) focused.focus({ preventScroll: true });
+      }
     }
 
     function renderCards(animate) {
@@ -614,6 +694,7 @@
           '<button type="button" class="chip-clear" data-reset>Сбросить фильтры</button></div>';
       } else {
         cardsEl.innerHTML = list.map(cardHTML).join('');
+        sortCardsByHeight();
       }
       countEl.innerHTML = 'Показано <b class="num">' + list.length + '</b> из ' + stats.total;
       var active = state.cat || state.zone || state.q || state.level !== 'all';
@@ -713,7 +794,81 @@
 
     cardsEl.addEventListener('click', function (e) {
       if (e.target.closest('[data-reset]')) reset();
+      var trigger = e.target.closest('[data-procedure-details]');
+      if (!trigger || !procedureDialog) return;
+      var procedure = P.find(function (p) { return p.id === trigger.dataset.procedureDetails; });
+      openedProcedure = procedure;
+      $('[data-procedure-category]', procedureDialog).textContent = catById[procedure.cat].name;
+      $('[data-procedure-title]', procedureDialog).textContent = procedure.name;
+      var summary = $('[data-procedure-summary]', procedureDialog);
+      summary.textContent = procedure.summary || '';
+      summary.hidden = !procedure.summary;
+      $('[data-procedure-options]', procedureDialog).innerHTML = optionHTML(procedure, selectedOption(procedure), 'dialog');
+      var details = $('[data-procedure-content]', procedureDialog);
+      details.innerHTML = (procedure.details || []).map(function (field) {
+        return '<div><dt>' + esc(field[0]) + '</dt><dd>' + esc(field[1]) + '</dd></div>';
+      }).join('');
+      details.hidden = !details.hasChildNodes();
+      var gallery = $('[data-procedure-gallery]', procedureDialog);
+      gallery.hidden = !procedure.photos;
+      gallery.innerHTML = procedure.photos ? photoGallery(procedure.photos) : '';
+      procedureDialog.showModal();
     });
+
+    function changeVariant(button) {
+      var picker = button.closest('[data-procedure-variant]');
+      var procedure = P.find(function (p) { return p.id === picker.dataset.procedureVariant; });
+      selectedVariants[procedure.id] = button.dataset.variantValue;
+      var inDialog = procedureDialog && procedureDialog.contains(picker);
+      var card = $('[data-procedure-card="' + procedure.id + '"]', cardsEl);
+      $('.card__options', card).innerHTML = optionHTML(procedure, selectedOption(procedure), 'card');
+      if (procedureDialog && procedureDialog.open && openedProcedure === procedure) {
+        $('[data-procedure-options]', procedureDialog).innerHTML = optionHTML(procedure, selectedOption(procedure), 'dialog');
+      }
+      var control = $('#variant-' + (inDialog ? 'dialog' : 'card') + '-' + procedure.id, inDialog ? procedureDialog : cardsEl);
+      control.focus({ preventScroll: true });
+    }
+
+    function closeOtherPickers(event) {
+      var openPicker = $('details[data-procedure-variant][open]');
+      if (openPicker && !openPicker.contains(event.target)) openPicker.open = false;
+    }
+
+    document.addEventListener('focusin', closeOtherPickers);
+    document.addEventListener('click', function (event) {
+      closeOtherPickers(event);
+      var button = event.target.closest('[data-variant-value]');
+      if (button) changeVariant(button);
+    });
+
+    document.addEventListener('keydown', function (event) {
+      var picker = event.target.closest('details[data-procedure-variant]');
+      if (!picker) return;
+      if (event.key === 'Escape' && picker.open) {
+        event.preventDefault();
+        picker.open = false;
+        $('summary', picker).focus();
+        return;
+      }
+      if (['ArrowDown', 'ArrowUp', 'Home', 'End'].indexOf(event.key) === -1) return;
+      event.preventDefault();
+      picker.open = true;
+      var buttons = $$('[data-variant-value]', picker);
+      var index = buttons.indexOf(event.target);
+      if (event.key === 'Home') index = 0;
+      else if (event.key === 'End') index = buttons.length - 1;
+      else if (index === -1) index = buttons.indexOf($('[aria-pressed="true"]', picker));
+      else index = Math.max(0, Math.min(buttons.length - 1, index + (event.key === 'ArrowDown' ? 1 : -1)));
+      buttons[index].focus();
+    });
+
+    if (procedureDialog) {
+      procedureDialog.addEventListener('close', function () {
+        if (!openedProcedure) return;
+        var trigger = $('[data-procedure-details="' + openedProcedure.id + '"]', cardsEl);
+        if (trigger) trigger.focus({ preventScroll: true });
+      });
+    }
 
     function update(animate) {
       renderFilters();
@@ -734,6 +889,12 @@
     renderDevices();
     setTab(state.tab);
     update();
+    if (window.ResizeObserver) {
+      new ResizeObserver(function () {
+        if (cardsEl.clientWidth !== sortedWidth) requestAnimationFrame(sortCardsByHeight);
+      }).observe(cardsEl);
+    }
+    if (document.fonts) document.fonts.ready.then(sortCardsByHeight);
 
     if (location.hash && state.tab === 'devices') {
       var target = document.getElementById(location.hash.slice(1));
@@ -743,29 +904,78 @@
 
   /* ---------- Мастера ---------- */
 
+  function masterName(s) {
+    return s.surname ? s.surname + ' ' + s.name : s.name;
+  }
+
+  function masterDocuments(s) {
+    function tiles(docs) {
+      var dir = '../assets/img/masters/' + encodeURIComponent(s.id) + '/documents/';
+      return docs.map(function (doc) {
+        var file = encodeURIComponent(doc.file) + '.webp';
+        return '<a class="master-doc" data-document-scan href="' + dir + file + '">' +
+          '<img src="' + dir + 'thumbs/' + file + '" alt="" loading="lazy" decoding="async">' +
+          '<span>' + esc(doc.title) + '</span>' + (doc.year ? ' <small>' + esc(doc.year) + '</small>' : '') + '</a>';
+      }).join('');
+    }
+    function group(label, docs) {
+      if (!docs || !docs.length) return '';
+      return '<details><summary>' + label + ' (' + docs.length + ')</summary>' +
+        '<div class="master-documents__certificates">' + tiles(docs) + '</div></details>';
+    }
+    return '<section class="master-documents" id="documents" aria-labelledby="documents-title">' +
+      '<h2 class="display h2" id="documents-title">Дипломы и сертификаты</h2>' +
+      '<div class="master-documents__diplomas">' + tiles(s.diplomas) + '</div>' +
+      group('Сертификаты о прохождении обучения', s.certificates) +
+      group('Чемпионаты и награды', s.awards) + '</section>';
+  }
+
   function renderMasters() {
     var el = $('[data-masters]');
     if (!el) return;
-    el.innerHTML = TK.specialists.map(function (s) {
-      var n = s.level === 'd' ? stats.atD : stats.atE;
+    var back = $('[data-master-back]');
+    var selectedId = back && new URLSearchParams(location.search).get('master');
+    var selected = TK.specialists.find(function (s) { return s.id === selectedId; });
+    if (selected) {
+      var title = $('#page-title');
+      title.textContent = masterName(selected);
+      title.classList.add('master-profile-title');
+      $('[data-master-lead]').textContent = selected.role;
+      back.hidden = false;
+      document.title = title.textContent + ' — Территория красоты';
+    }
+    el.innerHTML = (selected ? [selected] : TK.specialists).map(function (s) {
+      var profileUrl = 'mastera.html?master=' + encodeURIComponent(s.id);
+      var name = esc(masterName(s));
+      var cardName = s.id === 'polina' ? name.replace(/\s+/g, '<br> ') : name;
       var facts = [
-        ['Специализация', esc(s.focus)],
-        ['Выполняет', esc(s.scope)],
-        ['Фамилия', ghost()],
-        ['Стаж', ghost()],
-        ['Образование', ghost()],
-        ['Сертификаты', ghost()],
+        ['Специализация', s.focus ? esc(s.focus) : ghost()],
+        ['Выполняет', s.scope ? esc(s.scope) : ghost()],
       ];
-      return '<article class="master reveal" id="' + s.id + '">' +
-        '<div class="ghost-media"><span>Фото — после письменного согласия на публикацию</span></div>' +
-        '<div><h2 class="display h2 master__name">' + esc(s.name) + '</h2>' +
-        '<p class="master__role">' + esc(s.role) + '</p>' +
+      if (!s.surname) facts.push(['Фамилия', ghost()]);
+      facts.push(
+        ['Стаж', s.experience ? esc(s.experience) : ghost()],
+        ['Образование', s.education ? esc(s.education) : ghost()],
+        ['Сертификаты', s.certificates ? '<a href="' + (selected ? '' : profileUrl) + '#documents">Посмотреть документы</a>' : ghost()],
+      );
+      var portrait = s.portrait
+          ? '<img class="specialist-portrait" src="' + esc(s.portrait) + '" alt="" loading="lazy" decoding="async">'
+          : '<div class="ghost-media"><span>Фото — после письменного согласия на публикацию</span></div>';
+      if (back && !selected) {
+        portrait = '<a class="master__portrait-link" href="' + profileUrl + '" aria-label="Профиль — ' + name + '">' + portrait + '</a>';
+      }
+      return '<article class="master reveal" id="' + s.id + '">' + portrait +
+        '<div><h2 class="display h2 master__name">' + (selected ? 'О специалисте' : cardName) + '</h2>' +
+        (selected ? '' : '<p class="master__role">' + esc(s.role) + '</p>') +
         '<dl class="master__facts">' + facts.map(function (f) { return '<div><dt>' + f[0] + '</dt><dd>' + f[1] + '</dd></div>'; }).join('') + '</dl></div>' +
         '<div class="master__side">' +
-        '<div class="master__count"><span class="big">' + n + '</span><span>' + plural(n, ['процедура', 'процедуры', 'процедур']) + ' из каталога на уровне «' + (s.level === 'd' ? 'врач' : 'эстетист') + '»</span></div>' +
+        (back && !selected ? '<a class="btn btn--navy" href="' + profileUrl + '">Открыть профиль</a>' : '') +
         '<a class="btn btn--navy" href="uslugi.html?level=' + s.level + '">Процедуры и цены</a>' +
         '<a class="btn btn--outline-navy" href="kontakty.html#zapis">Записаться</a>' +
-        '</div></article>';
+        '</div>' +
+        (selected && s.certificates ? masterDocuments(s) : '') +
+        (selected && s.workPhotos ? '<section class="master__work"><h2 class="display h2">В работе</h2>' + photoGallery(s.workPhotos) + '</section>' : '') +
+        '</article>';
     }).join('');
   }
 
@@ -786,7 +996,6 @@
   } else if (page === 'services') {
     initCatalog();
   } else if (page === 'masters') {
-    renderStats();
     renderMasters();
   }
 
