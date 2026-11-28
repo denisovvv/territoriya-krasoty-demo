@@ -1824,38 +1824,27 @@ body:has(.contact-viewer[open]) {
 }
 
 .glass5.booking {
-  gap: 24px 36px;
+  align-items: center;
+  gap: 24px 32px;
 }
 
-.booking__intro .s-lead {
-  margin-bottom: 16px;
+.booking__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
 }
 
-.booking__link {
-  color: var(--white);
-}
-
-.booking__form {
-  display: block;
-  width: 100%;
-  height: clamp(540px, 76vh, 740px);
-  border: 0;
-  border-radius: 16px;
-  background: var(--white);
-}
-
-@media (min-width: 901px) {
-  .glass5.booking {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+@media (max-width: 900px) {
+  .booking__actions {
+    justify-content: flex-start;
   }
 }
 
 @media (max-width: 560px) {
-  .glass5.booking {
-    padding: 20px 0 0;
-  }
-  .booking__intro {
-    padding-inline: 20px;
+  .booking__actions .btn {
+    width: 100%;
+    text-align: center;
   }
 }
 
