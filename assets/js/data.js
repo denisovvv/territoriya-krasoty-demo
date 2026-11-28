@@ -16,6 +16,7 @@
  */
 
 window.TK = {
+  showEquipmentTab: false,
   salon: {
     name: 'Территория красоты',
     type: 'Медицинский салон косметологии',

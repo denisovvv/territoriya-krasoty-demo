@@ -214,33 +214,6 @@ select {
   line-height: 1.4;
 }
 
-/* ---------- Демо-плашка ---------- */
-
-.demo-bar {
-  background: var(--navy-2);
-  color: var(--on-navy-2);
-  font-size: 13px;
-  line-height: 1.4;
-  border-bottom: 1px solid var(--rule-navy);
-}
-
-.demo-bar .wrap {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 36px;
-  padding-top: 7px;
-  padding-bottom: 7px;
-}
-
-.demo-bar .ghost-swatch {
-  flex: none;
-  width: 22px;
-  height: 12px;
-  border: 1px dashed var(--ghost-navy);
-  border-radius: 2px;
-}
-
 /* ---------- Переключатель вариантов ---------- */
 
 .variant-switch {
@@ -264,9 +237,6 @@ select {
 }
 
 @media (max-width: 900px) {
-  .demo-bar .wrap {
-    flex-wrap: wrap;
-  }
   .variant-switch {
     margin-left: 0;
   }
@@ -2173,9 +2143,6 @@ select {
   }
   .toolbar {
     position: static;
-  }
-  .demo-bar {
-    font-size: 12px;
   }
   .legend {
     grid-template-columns: minmax(0, 1fr);

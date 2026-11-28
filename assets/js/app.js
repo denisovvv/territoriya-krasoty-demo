@@ -2,6 +2,7 @@
   'use strict';
 
   var TK = window.TK;
+  var showEquipmentTab = TK.showEquipmentTab !== false;
   var page = document.body.getAttribute('data-page');
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -115,7 +116,8 @@
       '<p style="margin:20px 0 0;max-width:30ch">Медицинский салон косметологии. г.&nbsp;Старый Оскол, м-н&nbsp;Лесной,&nbsp;10</p></div>' +
       '<div class="footer-col"><h2>Разделы</h2><ul>' +
       '<li><a href="index.html">Главная</a></li><li><a href="uslugi.html">Услуги</a></li>' +
-      '<li><a href="uslugi.html?tab=devices">Оборудование</a></li><li><a href="mastera.html">Мастера</a></li>' +
+      (showEquipmentTab ? '<li><a href="uslugi.html?tab=devices">Оборудование</a></li>' : '') +
+      '<li><a href="mastera.html">Мастера</a></li>' +
       '<li><a href="kontakty.html">Контакты</a></li></ul></div>' +
       '<div class="footer-col"><h2>Связь</h2><ul>' +
       '<li>Телефон: ' + phoneLink + '</li><li><a href="kontakty.html#messengers">Мессенджеры</a></li></ul></div>' +
@@ -127,7 +129,6 @@
       '</div>' +
       '<div class="footer-legal">' +
       '<span class="warning">Имеются противопоказания. Необходима консультация специалиста</span>' +
-      '<span>Текст предупреждения и юридические документы согласуются с юристом салона.</span>' +
       '</div></div>';
   }
 
@@ -246,14 +247,13 @@
         var pos = MARKS[plate][z.id];
         var n = zoneCount(z.id);
         var href = 'uslugi.html?zone=' + z.id;
-        var isBack = z.id === 'back';
         // Невидимая мишень на рисунке: наведение на зону тоже включает прожектор
         hits += '<a class="zone-hit" href="' + href + '" data-zone="' + z.id + '" tabindex="-1" aria-hidden="true">' +
           '<circle cx="' + pos[0] + '" cy="' + pos[1] + '" r="26"/></a>';
         items +=
           '<li><a href="' + href + '" data-zone="' + z.id + '">' +
           '<span class="lg-num" aria-hidden="true"></span>' +
-          '<span class="lg-name">' + esc(z.name) + (isBack ? ' <span style="opacity:.6">(со спины)</span>' : '') + '</span>' +
+          '<span class="lg-name">' + esc(z.name) + '</span>' +
           '<span class="lg-count">' + n + '</span></a></li>';
       });
       // Прожектор: затемнение всего рисунка, кроме мягкого круга над зоной, и расходящиеся кольца
@@ -506,7 +506,7 @@
   function initCatalog() {
     var params = new URLSearchParams(location.search);
     var state = {
-      tab: params.get('tab') === 'devices' ? 'devices' : 'services',
+      tab: showEquipmentTab && params.get('tab') === 'devices' ? 'devices' : 'services',
       level: ['d', 'e'].indexOf(params.get('level')) !== -1 ? params.get('level') : 'all',
       cat: catById[params.get('cat')] ? params.get('cat') : null,
       zone: zoneById[params.get('zone')] ? params.get('zone') : (params.get('plate') === 'face' || params.get('plate') === 'body' ? 'plate:' + params.get('plate') : null),
@@ -521,13 +521,20 @@
     var catList = $('[data-cat-filter]');
     var zoneList = $('[data-zone-filter]');
     var search = $('[data-search]');
-    var tabButtons = $$('[data-tab]');
+    var tabButtons = showEquipmentTab ? $$('[data-tab]') : [];
     var panels = $$('[data-panel]');
     var selectedVariants = {};
     var openedProcedure = null;
 
-    $('[data-tab-count="services"]').textContent = stats.total;
-    $('[data-tab-count="devices"]').textContent = stats.devices;
+    if (showEquipmentTab) {
+      $('[data-catalog-tabs]').hidden = false;
+      $('[data-tab-count="services"]').textContent = stats.total;
+      $('[data-tab-count="devices"]').textContent = stats.devices;
+    } else {
+      var servicesPanel = $('#panel-services');
+      servicesPanel.removeAttribute('role');
+      servicesPanel.removeAttribute('aria-labelledby');
+    }
 
     function syncURL() {
       var p = new URLSearchParams();
@@ -540,7 +547,8 @@
       }
       if (state.q) p.set('q', state.q);
       var qs = p.toString();
-      history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
+      var hash = !showEquipmentTab && deviceById[location.hash.slice(1)] ? '' : location.hash;
+      history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + hash);
     }
 
     function byLevel(p) {
@@ -650,9 +658,15 @@
     function cardHTML(p) {
       var cat = catById[p.cat];
       var option = selectedOption(p);
-      var dev = p.device && deviceById[p.device]
-        ? '<div class="card__device">Аппарат: <a href="uslugi.html?tab=devices#' + p.device + '">' + esc(deviceById[p.device].name) + '</a></div>'
-        : '';
+      var device = p.device && deviceById[p.device];
+      var dev = '';
+      if (device) {
+        var deviceName = esc(device.name);
+        if (showEquipmentTab) {
+          deviceName = '<a href="uslugi.html?tab=devices#' + esc(device.id) + '">' + deviceName + '</a>';
+        }
+        dev = '<div class="card__device">Аппарат: ' + deviceName + '</div>';
+      }
       var hasDetails = p.details && p.details.length;
       return '<article class="card" data-procedure-card="' + esc(p.id) + '">' +
         '<h3 class="card__title">' + esc(p.name) + '</h3>' +
@@ -886,7 +900,7 @@
       $$('.filters details').forEach(function (d) { d.open = false; });
     }
 
-    renderDevices();
+    if (showEquipmentTab) renderDevices();
     setTab(state.tab);
     update();
     if (window.ResizeObserver) {
