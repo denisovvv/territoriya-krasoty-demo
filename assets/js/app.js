@@ -52,7 +52,7 @@
   }
 
   function norm(s) {
-    return String(s).toLowerCase().replace(/ё/g, 'е');
+    return String(s).toLowerCase().replace(/ё/g, 'е').replace(/₂/g, '2');
   }
 
   var icons = {
@@ -245,6 +245,7 @@
       var items = '';
       TK.zones[plate].forEach(function (z) {
         var pos = MARKS[plate][z.id];
+        if (!pos) return;
         var n = zoneCount(z.id);
         var href = 'uslugi.html?zone=' + z.id;
         // Невидимая мишень на рисунке: наведение на зону тоже включает прожектор
@@ -280,7 +281,7 @@
       var hole = $('.spot-hole', plateEl);
       var mark = $('.spot-mark', plateEl);
       if (!hole || !mark) return;
-      var zones = TK.zones[key].map(function (z) { return z.id; });
+      var zones = Object.keys(MARKS[key]);
       var current = null;
       var cycleI = 0;
       var cycleTimer = null;
@@ -560,7 +561,7 @@
     function byQuery(p, option) {
       if (!state.q) return true;
       var words = norm(state.q.trim()).split(/[\s—–-]+/).filter(Boolean);
-      var names = norm(p.name + ' ' + option.name);
+      var names = norm(p.name + ' ' + option.name + ' ' + (p.searchAlias || ''));
       return words.every(function (word) { return names.indexOf(word) !== -1; });
     }
 
@@ -652,12 +653,13 @@
         (option.price != null ? '<p class="card__note">' + ghost('Уровень специалиста уточняется') + '</p>' : '') +
         (option.note ? '<p class="card__note">' + esc(option.note) + '</p>' : '') +
         (duration ? '<span class="card__duration">' + durationLabel + esc(duration) + '</span>' :
-          ghost(p.variants ? 'Длительность выбранной зоны уточняется' : 'Длительность')) + '</div>';
+          ghost(p.variants ? 'Длительность выбранного варианта уточняется' : 'Длительность')) + '</div>';
     }
 
     function cardHTML(p) {
       var cat = catById[p.cat];
       var option = selectedOption(p);
+      var specialist = p.specialist && TK.specialists.find(function (s) { return s.id === p.specialist; });
       var device = p.device && deviceById[p.device];
       var dev = '';
       if (device) {
@@ -670,7 +672,9 @@
       var hasDetails = p.details && p.details.length;
       return '<article class="card" data-procedure-card="' + esc(p.id) + '">' +
         '<h3 class="card__title">' + esc(p.name) + '</h3>' +
-        '<div class="card__cat">' + esc(cat.name) + '</div>' +
+        '<div class="card__cat">' + esc(cat.name) +
+        (specialist ? '<br><a href="mastera.html?master=' + encodeURIComponent(specialist.id) + '">' +
+          esc(masterName(specialist)) + '</a>' : '') + '</div>' +
         '<div class="card__options">' + optionHTML(p, option, 'card') + '</div>' +
         dev +
         (p.summary ? '<p class="card__note">' + esc(p.summary) + '</p>' : '') +
@@ -960,6 +964,8 @@
     }
     el.innerHTML = (selected ? [selected] : TK.specialists).map(function (s) {
       var profileUrl = 'mastera.html?master=' + encodeURIComponent(s.id);
+      var catalogUrl = 'uslugi.html?level=' + encodeURIComponent(s.level);
+      if (s.catalogCategory) catalogUrl += '&cat=' + encodeURIComponent(s.catalogCategory);
       var name = esc(masterName(s));
       var cardName = s.id === 'polina' ? name.replace(/\s+/g, '<br> ') : name;
       var facts = [
@@ -984,7 +990,7 @@
         '<dl class="master__facts">' + facts.map(function (f) { return '<div><dt>' + f[0] + '</dt><dd>' + f[1] + '</dd></div>'; }).join('') + '</dl></div>' +
         '<div class="master__side">' +
         (back && !selected ? '<a class="btn btn--navy" href="' + profileUrl + '">Открыть профиль</a>' : '') +
-        '<a class="btn btn--navy" href="uslugi.html?level=' + s.level + '">Процедуры и цены</a>' +
+        '<a class="btn btn--navy" href="' + esc(catalogUrl) + '">Процедуры и цены</a>' +
         '<a class="btn btn--outline-navy" href="kontakty.html#zapis">Записаться</a>' +
         '</div>' +
         (selected && s.certificates ? masterDocuments(s) : '') +
